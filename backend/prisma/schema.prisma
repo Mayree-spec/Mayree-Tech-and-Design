@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  STAFF
+  ADMIN
+}
+
+enum ProjectStatus {
+  PENDING_ASSIGNMENT
+  IN_PROGRESS
+  ADMIN_REVIEW
+  CLIENT_REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  DEPOSIT_PAID
+  PAID
+}
+
+enum MaintenanceStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+}
+
+model User {
+  id               String            @id @default(uuid())
+  fullName         String
+  email            String            @unique
+  password         String
+  phone            String?
+  companyName      String?
+  role             Role              @default(CLIENT)
+  isActive         Boolean           @default(true)
+  wantsToContinue  Boolean?          // null = not asked yet, true = keep working together, false = purge
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  // Relations
+  clientProjects   Project[]         @relation("ClientProjects")
+  assignedProjects Project[]         @relation("StaffProjects")
+  updates          ProjectUpdate[]
+  maintenancePlans MaintenancePlan[]
+  reviews          Review[]
+}
+
+model PortfolioItem {
+  id                String   @id @default(uuid())
+  title             String
+  category          String
+  description       String
+  coverImage        String
+  galleryImages     String[]
+  liveUrl           String?
+  clientTestimonial String?
+  isFeatured        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// NEW: Standard Core Services controlled by Admin (e.g., Basic Frontend, Backend API, Full-Stack Website)
+model Service {
+  id           String   @id @default(uuid())
+  name         String
+  category     String   // e.g., "Web Development", "Backend", "Full-Stack", "Design"
+  description  String
+  startingFrom String?  // Optional price or timeline hint
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Existing Special Packages controlled by Admin
+model ServicePackage {
+  id           String   @id @default(uuid())
+  name         String
+  tag          String
+  features     String[]
+  isFeatured   Boolean  @default(false)
+  isComingSoon Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// NEW: Client Reviews moderated by Admin
+model Review {
+  id          String   @id @default(uuid())
+  clientName  String
+  companyName String?
+  rating      Int      @default(5)
+  comment     String
+  isApproved  Boolean  @default(false) // Admin toggles true to display on Homepage
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clientId    String?
+  client      User?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
+}
+
+model Project {
+  id                  String          @id @default(uuid())
+  title               String
+  serviceType         String          // Can be a Core Service name or a Special Package name
+  brief               String
+  referenceFiles      String[]
+  budget              Float?
+  status              ProjectStatus   @default(PENDING_ASSIGNMENT)
+  stage               String          @default("Discovery")
+  paymentStatus       PaymentStatus   @default(UNPAID)
+  finalDeliverableUrl String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  // Foreign Keys (Cascade delete when Client opts out of future work)
+  clientId            String
+  client              User            @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Cascade)
+
+  staffId             String?
+  staff               User?           @relation("StaffProjects", fields: [staffId], references: [id], onDelete: SetNull)
+
+  // Relations
+  updates             ProjectUpdate[]
+  maintenancePlan     MaintenancePlan?
+}
+
+model ProjectUpdate {
+  id                String   @id @default(uuid())
+  message           String
+  attachmentUrl     String?
+  stagingUrl        String?
+  isApprovedByAdmin Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  projectId         String
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  authorId          String
+  author            User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model MaintenancePlan {
+  id          String            @id @default(uuid())
+  planTier    String
+  status      MaintenanceStatus @default(ACTIVE)
+  startDate   DateTime          @default(now())
+  renewalDate DateTime
+  notes       String?
+
+  clientId    String
+  client      User              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  projectId   String            @unique
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}

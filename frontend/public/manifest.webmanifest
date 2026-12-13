@@ -1,0 +1,31 @@
+{
+  "name": "Mayree Tech & Designs",
+  "short_name": "Mayree Tech",
+  "description": "Web Design, Full-Stack Development & Client Executive Portal by Mayree Tech & Designs",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1E0F24",
+  "theme_color": "#1E0F24",
+  "icons": [
+    {
+      "src": "/icon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

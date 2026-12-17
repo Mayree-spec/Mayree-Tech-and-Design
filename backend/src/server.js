@@ -17,21 +17,23 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = (process.env.CLIENT_URL || '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = [
+  'https://mayreetech.com.ng',
+  'https://www.mayreetech.com.ng',
+  'https://mayree-tech-and-design.vercel.app',
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/+$/, ''))
+    : []),
+];
 
 // Middleware
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow non-browser requests (curl, health checks) or same-origin
-      if (!origin) return callback(null, true);
-      // If CLIENT_URL is not set yet, allow origins during initial setup
-      if (allowedOrigins.length === 0) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error('Not allowed by CORS'));
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
     },
     credentials: true,
   })
